@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIRENE - Policía Nacional | Caso: El último cuadro de Triana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+        
+        body {
+            font-family: 'VT323', monospace;
+            background: linear-gradient(rgba(10,10,31,0.88), rgba(26,26,58,0.88)), url('fondo.png') center/cover no-repeat fixed;
+            color: #00ff00;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .terminal-header {
+            background: #001f3f;
+            border-bottom: 4px solid #ffd700;
+        }
+        
+        .screen {
+            background: #112233;
+            border: 6px solid #ffd700;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.6);
+        }
+        
+        .scanline {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.07) 50%, transparent 50%);
+            background-size: 100% 8px;
+            pointer-events: none;
+            animation: scan 4s linear infinite;
+            z-index: 10;
+        }
+        
+        @keyframes scan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(400%); }
+        }
+        
+        .nav-button {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .nav-button.active {
+            background: #224455 !important;
+            border-left: 8px solid #ffd700;
+            transform: translateX(12px);
+            box-shadow: 0 0 15px #ffd700;
+        }
+        
+        .modal {
+            animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        .evidence-card, .object-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .evidence-card:hover, .object-card:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 25px #00ff00;
+        }
+        
+        .object-card.selected {
+            border-color: #ffd700;
+            background: #223344;
+            box-shadow: 0 0 20px #ffd700;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-[#00ff00]">
+
+<!-- HEADER -->
+<div class="terminal-header text-white py-3 px-6 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+        <i class="fa-solid fa-shield-halved text-5xl text-yellow-400"></i>
+        <div>
+            <h1 class="text-4xl font-bold tracking-widest">SIRENE v4.3.3</h1>
+            <p class="text-sm text-yellow-300 -mt-1">Sistema de Investigación y Registro Nacional de Evidencias • Sevilla</p>
+        </div>
+        <div class="ml-6 text-xs bg-red-700 px-5 py-1 rounded-full flex items-center gap-2 font-bold">
+            <div class="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+            EN LÍNEA • COMISARÍA CENTRAL SEVILLA
+        </div>
+    </div>
+    
+    <div class="flex items-center gap-8 text-sm">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-user-police text-3xl text-yellow-400"></i>
+            <div>
+                <span class="font-bold">Inspectora Malena</span><br>
+                <span class="text-xs text-yellow-300">División de Entrenamiento • Redención pendiente</span>
+            </div>
+        </div>
+        <div class="text-yellow-300">06 ABR 2026 | 04:12 | VIERNES SANTO</div>
+        <div onclick="logout()" class="cursor-pointer bg-red-700 hover:bg-red-600 px-6 py-2 rounded-xl text-xs flex items-center gap-2">
+            <i class="fa-solid fa-power-off"></i>
+            CERRAR SESIÓN
+        </div>
+    </div>
+    
+    <div class="text-xs text-yellow-400 font-bold border border-yellow-400 px-4 py-2 rounded-2xl">
+        CASO #SN-2026-0412<br>
+        <span class="text-white">"EL ÚLTIMO CUADRO DE TRIANA"</span>
+    </div>
+</div>
+
+<div class="screen max-w-7xl mx-auto mt-4 rounded-3xl overflow-hidden relative min-h-[calc(100vh-80px)]">
+    <div class="scanline"></div>
+    
+    <!-- SIDEBAR -->
+    <div class="flex h-full">
+        <div class="w-80 bg-[#001122] border-r-4 border-yellow-400 p-5 flex flex-col">
+            <div class="text-center mb-8">
+                <div class="text-3xl text-yellow-300">📍 SEVILLA • 2026</div>
+                <div class="text-xs bg-[#003087] text-white px-6 py-3 rounded-3xl mt-2">Santa Cruz • Triana • Sierpes • Macarena</div>
+            </div>
+            
+            <nav class="flex-1 space-y-2">
+                <button onclick="showSection('dashboard')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-desktop w-8"></i> DASHBOARD
+                </button>
+                <button onclick="showSection('expediente')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-folder-open w-8"></i> EXPEDIENTE
+                </button>
+                <button onclick="showSection('sospechosos')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-users w-8"></i> SOSPECHOSOS
+                </button>
+                <button onclick="showSection('interrogatorios')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-microphone w-8"></i> INTERROGATORIOS
+                </button>
+                <button onclick="showSection('lugares')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-map-marker-alt w-8"></i> LUGARES
+                </button>
+                <button onclick="showSection('inventario')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-box w-8"></i> INVENTARIO
+                </button>
+                <button onclick="showSection('forense')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-flask w-8"></i> LABORATORIO FORENSE
+                </button>
+                <button onclick="showSection('evidencias')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-[#112233] hover:bg-[#224455] rounded-3xl text-left text-2xl">
+                    <i class="fa-solid fa-fingerprint w-8"></i> EVIDENCIAS
+                </button>
+                <button onclick="showSection('resolver')" class="nav-button w-full flex items-center gap-4 px-6 py-5 bg-red-700 hover:bg-red-600 rounded-3xl text-left text-2xl mt-auto">
+                    <i class="fa-solid fa-gavel w-8"></i> RESOLVER CASO
+                </button>
+            </nav>
+            
+            <div class="mt-8 border-t border-yellow-400 pt-6">
+                <div class="flex justify-between text-xs mb-2"><span>REPUTACIÓN MALENA</span> <span id="reputacion-text" class="font-bold">42%</span></div>
+                <div class="h-3 bg-[#112233] rounded-full overflow-hidden">
+                    <div id="reputacion-bar" class="h-3 bg-gradient-to-r from-red-500 to-yellow-400 w-2/5 transition-all"></div>
+                </div>
+                <p class="text-[10px] text-yellow-400 mt-3">Tras el fracaso en el caso Lucía Herrera, este es su última oportunidad de redención.</p>
+                
+                <div class="mt-6 text-xs flex justify-between"><span>PISTAS RECOLECTADAS</span> <span id="clues-count" class="font-bold text-xl">0/25</span></div>
+                <div class="h-2 bg-[#112233] rounded-full mt-1 overflow-hidden">
+                    <div id="clues-bar" class="h-2 bg-[#00ff00] w-0 transition-all"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- CONTENIDO PRINCIPAL -->
+        <div class="flex-1 p-8 overflow-auto" id="main-content"></div>
+    </div>
+</div>
+
+<!-- MODAL GLOBAL -->
+<div id="modal" onclick="if(event.target.id === 'modal') hideModal()" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+    <div onclick="event.stopImmediatePropagation()" id="modal-content" class="modal bg-[#112233] border-4 border-yellow-400 rounded-3xl w-full max-w-5xl max-h-[92vh] overflow-auto"></div>
+</div>
+
+<script>
+// ==================== DATOS DEL CASO - EXPANDIDO AL MÁXIMO ====================
+const casoData = {
+    titulo: "El último cuadro de Triana",
+    fecha: "Noche del 5 al 6 de abril de 2026 - Viernes Santo",
+    victima: "Don Ramón Ortega y Ruiz",
+    lugar: "Palacio Ortega, Calle Mateos Gago 12, Barrio de Santa Cruz, Sevilla",
+    verdad: "El verdadero responsable es Luis Mendoza, pero nada es obvio. Todo requiere conectar detalles sutiles a lo largo de la investigación.",
+    
+    sospechosos: [
+        {
+            id: 1,
+            nombre: "Doña Elena Vargas",
+            edad: 42,
+            rol: "Esposa",
+            emoji: "👰‍♀️",
+            historia: `Elena Vargas nació en las Tres Mil Viviendas, uno de los barrios más humildes y conflictivos de Sevilla. Desde niña bailó flamenco en tablaos de Triana y La Macarena para sobrevivir. A los 34 años conoció a Ramón Ortega en un evento privado. Él, ya viudo y millonario, la sacó del mundo del flamenco de pago, le pagó un piso, ropa de marca y la convirtió en la señora del Palacio Ortega. Se casaron hace 8 años con una firma prenupcial extremadamente dura: si Elena pedía divorcio o era infiel, se quedaba sin un euro. Ramón la controlaba en todo: horarios, amistades, incluso el dinero de bolsillo. Ella lo odiaba en silencio, pero nunca lo demostró. En los últimos meses Ramón empezó a hablar de vender la galería y dejarla sin nada. Elena sabía del cuadro perdido de Julio Romero de Torres y del dinero negro escondido dentro. Su coartada es casi perfecta, pero hay detalles que solo un investigador minucioso notaría.`,
+            psicologia: `Mujer de hielo. Controla cada gesto, cada palabra y cada emoción. Nunca levanta la voz. Su sonrisa es siempre educada, pero sus ojos nunca sonríen. Es extremadamente inteligente y paciente. Ha pasado años planeando una vida sin Ramón, pero siempre con discreción absoluta.`,
+            coartada: `Declara que estuvo en su habitación del segundo piso desde la 01:00 hasta que oyó los gritos del mayordomo a las 03:45. Dice que no bajó al estudio porque “nunca entraba allí sin permiso de su marido”. Sin embargo, una gota de sangre de su grupo AB+ apareció en el patio interior, a solo 4 metros de la puerta del estudio. Ella explica que se pinchó con una espina de rosal esa misma tarde, pero la herida no coincide con la hora del crimen.`,
+            motivo: `Libertad económica total y venganza por años de humillaciones y control. El dinero negro del cuadro habría sido su salvación.`,
+            relacion: `Matrimonio de conveniencia que se convirtió en una cárcel de lujo. Ramón la exhibía como trofeo pero la trataba como propiedad.`
+        },
+        {
+            id: 2,
+            nombre: "Alejandro Ortega",
+            edad: 31,
+            rol: "Hijo",
+            emoji: "🎨",
+            historia: `Alejandro es el único hijo del primer matrimonio de Ramón. Creció entre palacios y dinero, pero siempre sintió que su padre lo veía como una decepción. Estudió Bellas Artes en Madrid, pero nunca consiguió vender un cuadro. Se hundió en el juego y las deudas. Hace exactamente dos años Ramón lo desheredó públicamente tras una discusión en la que Alejandro le reprochó que “nunca lo quiso”. Desde entonces vive entre Madrid y Sevilla, sobreviviendo con préstamos de prestamistas de Triana. Llegó a Sevilla la tarde del 5 de abril sin avisar a nadie. Sabía del cuadro y del dinero negro porque escuchó una conversación telefónica de su padre semanas atrás. Su coartada parece sólida, pero hay pequeños huecos que solo se ven si se cruzan datos de varios lugares.`,
+            psicologia: `Impulsivo, resentido y con un profundo complejo de inferioridad. Bebe cuando está nervioso. Siempre se siente la víctima del mundo y de su padre. Puede ser violento en el momento, pero no es un estratega.`,
+            coartada: `Dice que estuvo toda la noche en La Bodega de Triana bebiendo con tres amigos (que lo confirman). Sin embargo, el ticket de parking de un coche de alquiler aparece a las 01:45 en Plaza de la Encarnación, a solo 8 minutos andando del Palacio Ortega. Él explica que “fue a buscar tabaco”, pero el bar está a 30 metros de donde aparcó.`,
+            motivo: `Venganza por el desheredo y necesidad desesperada de dinero para pagar deudas que le pueden costar la vida.`,
+            relacion: `Odio visceral y público hacia su padre. Lo culpaba de todos sus fracasos.`
+        },
+        {
+            id: 3,
+            nombre: "María 'La Gitana' López",
+            edad: 28,
+            rol: "Amante",
+            emoji: "💃",
+            historia: `María López, conocida en todos los tablaos como “La Gitana”, es una bailaora de pura raza trianera. Creció en una familia gitana tradicional. Ramón la conoció hace 14 meses en El Arenal y se convirtió en su mecenas secreto. Le pagaba trajes, joyas y le prometía una vida lejos del tablao. Le juró que dejaría a Elena y que el cuadro de Romero de Torres sería suyo. Hace exactamente 9 días abortó un hijo de Ramón en una clínica clandestina de Triana. Nadie lo sabe. Ese secreto la tiene destrozada. La noche del crimen actuó como siempre, pero su estado emocional era un torbellino. Su coartada es muy fuerte por las cámaras, pero hay un pequeño margen de tiempo que nadie ha explicado todavía.`,
+            psicologia: `Emocional, apasionada y muy sensible. Llora con facilidad. Su nerviosismo actual es real, pero proviene del aborto y del miedo a que se descubra, no necesariamente del asesinato.`,
+            coartada: `Estuvo actuando en El Arenal hasta las 02:10 según cámaras y decenas de testigos. El cordón de seda rojo es de su traje, pero ella jura que lo perdió en el camerino. Sin embargo, nadie la vio entre las 02:12 y las 02:45. Ella dice que “estuvo vomitando en el baño por los nervios del espectáculo”.`,
+            motivo: `Celos profundos y la promesa rota del cuadro. El aborto reciente la dejó en un estado de fragilidad extrema.`,
+            relacion: `Pasión tóxica. Ramón la manipulaba con promesas que nunca cumplía.`
+        },
+        {
+            id: 4,
+            nombre: "Luis Mendoza",
+            edad: 65,
+            rol: "Socio de la galería",
+            emoji: "🧔",
+            historia: `Luis Mendoza y Ramón Ortega se conocieron en los años 80 en los bares de Triana. Compartieron juergas, negocios y secretos. Luis fue siempre el socio silencioso de la galería Ortega Arte. Durante más de 30 años ayudó a Ramón a falsificar cuadros de maestros sevillanos (entre ellos varios supuestos Romero de Torres). El negocio negro les dio millones. En los últimos meses Ramón decidió vender la galería sin consultarle y, además, amenazó con delatar a Luis a la policía para quedarse con todo el dinero negro que tenían escondido en el famoso cuadro. Luis sabía perfectamente que dentro del bastidor del cuadro había 1.2 millones de euros en billetes de 500. Su coartada es casi impecable, pero hay detalles microscópicos que solo un investigador paciente puede unir.`,
+            psicologia: `Hombre frío, calculador y extremadamente paciente. Nunca levanta la voz. Sonríe siempre. Su inteligencia es superior a la media y sabe esperar el momento perfecto.`,
+            coartada: `Declara que estuvo en su casa de Triana durmiendo desde las 00:30. Su mujer lo confirma. Sin embargo, una colilla de su puro favorito apareció en el estudio del palacio y una huella parcial en el cordón de seda coincide con él al 92%. Además, su teléfono registró una llamada saliente a Ramón a las 02:28 que él dice “no recuerda haber hecho”.`,
+            motivo: `Venganza por la traición y necesidad de recuperar el dinero negro que Ramón le iba a quitar.`,
+            relacion: `Lealtad de décadas rota por ambición. Luis sentía que Ramón lo iba a destruir después de toda una vida juntos.`
+        },
+        {
+            id: 5,
+            nombre: "Manuel 'El Choro' Ramírez",
+            edad: 59,
+            rol: "Mayordomo",
+            emoji: "🧹",
+            historia: `Manuel Ramírez, conocido como “El Choro”, entró a trabajar en el Palacio Ortega hace 25 años tras salir de prisión por un robo menor. Ramón lo contrató porque “un hombre con pasado es más leal”. Manuel sabe absolutamente todo: las infidelidades de Ramón, las falsificaciones de la galería, las deudas de Alejandro, el aborto de María y el dinero negro del cuadro. Es el hombre invisible de la casa. Lo ve todo y no dice nada... a menos que le paguen. La noche del crimen estaba en la casa. Encontró el cuadro escondido en el maletero del coche de Elena y aceptó 50.000 euros para no hablar. Su coartada es la más sólida de todas, pero su silencio es demasiado perfecto.`,
+            psicologia: `Observador silencioso. Leal solo al dinero. Nunca habla más de lo necesario. Tiene una memoria fotográfica de todo lo que ocurre en el palacio.`,
+            coartada: `Estuvo en su habitación del sótano toda la noche. Dice que no oyó nada hasta que bajó al estudio a las 03:45. Sin embargo, la llave antigua del estudio apareció en su bolsillo cuando lo registraron (él dice que “siempre la lleva encima”).`,
+            motivo: `Dinero por su silencio. Sabe demasiado y cobra por callar.`,
+            relacion: `Sabe todos los secretos de la familia y los usa como moneda de cambio.`
+        }
+    ],
+
+    lugares: [
+        {
+            id: 1, nombre: "Palacio Ortega (Santa Cruz)", tipo: "abierta",
+            descripcion: `Casa-palacio del siglo XVIII restaurada en pleno corazón del Barrio de Santa Cruz. Patio andaluz con azulejos azules y blancos, naranjos en flor y olor constante a azahar. El estudio de pintura está en la planta alta, con ventanales que dan a la Giralda. La noche del crimen había mucha gente en la calle por la procesión de la Madrugá, lo que facilitó que nadie oyera nada.`,
+            objetos: [
+                {id:1, nombre:"Cordón de seda rojo", desc:"Usado para estrangular a la víctima. Huella parcial en el extremo. Pertenece a un traje de flamenco femenino.", valor:"clave"},
+                {id:2, nombre:"Gota de sangre AB+ en el patio", desc:"Pequeña mancha en una baldosa del patio interior, a solo 4 metros de la puerta del estudio.", valor:"clave"},
+                {id:3, nombre:"Colilla de puro", desc:"Marca Montecristo A, fumada casi hasta el final. Solo una persona en el entorno de la víctima fuma esta marca exclusiva.", valor:"clave"},
+                {id:4, nombre:"Cuchillo de cocina", desc:"Del juego de la casa. Puñalada final en el pecho. Limpio de huellas visibles.", valor:"clave"},
+                {id:5, nombre:"Nota manuscrita en el escritorio", desc:"'Mañana vendo el cuadro. Nadie me detendrá. Ni siquiera tú.' Firmada con la letra de Ramón.", valor:"clave"},
+                {id:6, nombre:"Llave antigua del estudio", desc:"Llave de hierro forjado que solo tres personas tenían. Permite abrir la puerta desde fuera.", valor:"herramienta"},
+                {id:7, nombre:"Fragmento de bastidor", desc:"Pequeño trozo de madera del cuadro desaparecido. Tiene restos de billetes de 500 euros pegados con cinta adhesiva.", valor:"clave"}
+            ]
+        },
+        {
+            id: 2, nombre: "Tablado El Arenal", tipo: "abierta",
+            descripcion: `Famoso tablao flamenco junto al río. La noche del crimen estaba lleno por la Semana Santa. María La Gitana fue la estrella del espectáculo. Cámaras de seguridad y decenas de testigos.`,
+            objetos: [
+                {id:8, nombre:"Registro CCTV 02:10", desc:"María sale del camerino corriendo y desaparece de la vista durante 33 minutos.", valor:"clave"},
+                {id:9, nombre:"Cordón de seda extra", desc:"Idéntico al del crimen. María dice que lo perdió esa misma noche en el camerino.", valor:"clave"},
+                {id:10, nombre:"Testimonio del camarero", desc:"'Vi a un hombre mayor, parecido a Luis Mendoza, cerca del backstage alrededor de la 01:50'.", valor:"clave"},
+                {id:11, nombre:"Mensaje escrito en el espejo del camerino", desc:"'No puedo más con esto... el bebé... perdóname'. Letra temblorosa de María.", valor:"clave"},
+                {id:12, nombre:"Ticket de taxi", desc:"Elena Vargas llegó al Palacio Ortega a las 01:58 según el registro del taxista.", valor:"clave"},
+                {id:13, nombre:"Chip de audio del espectáculo", desc:"En el fondo se escucha una discusión lejana a las 02:25. Voces masculinas.", valor:"herramienta"},
+                {id:14, nombre:"Foto del público", desc:"Alejandro Ortega aparece entre el público a las 01:40, mirando fijamente hacia el escenario.", valor:"clave"}
+            ]
+        },
+        {
+            id: 3, nombre: "Galería Ortega Arte (Calle Sierpes)", tipo: "cerrada",
+            descripcion: `Galería de arte en la calle más comercial del centro de Sevilla. Caja fuerte vacía. Documentos de falsificaciones por todas partes.`,
+            objetos: [
+                {id:15, nombre:"Facturas de falsificaciones", desc:"Más de 40 obras falsas firmadas por Luis Mendoza como 'experto'.", valor:"clave"},
+                {id:16, nombre:"Contrato de venta del cuadro", desc:"Ramón iba a vender el Romero de Torres por 1.8 millones sin avisar a su socio.", valor:"clave"},
+                {id:17, nombre:"Foto del dinero negro", desc:"1.2 millones de euros en billetes de 500 escondidos dentro del bastidor del cuadro.", valor:"clave"},
+                {id:18, nombre:"Email borrado", desc:"Ramón amenazando a Luis: 'Si sigues protestando, te denuncio por todo'.", valor:"clave"},
+                {id:19, nombre:"Llave de la caja fuerte", desc:"Solo Luis y Ramón tenían copia.", valor:"herramienta"},
+                {id:20, nombre:"Pintura sin terminar", desc:"Falsificación casi perfecta de un Julio Romero de Torres.", valor:"clave"},
+                {id:21, nombre:"Grabación de voz", desc:"Luis diciendo en tono bajo: 'Te vas a arrepentir de esto, Ramón. Llevo toda la vida cubriéndote'.", valor:"herramienta"}
+            ]
+        },
+        {
+            id: 4, nombre: "Bar La Bodega de Triana", tipo: "abierta",
+            descripcion: `Bar típico de Triana junto al río. Lugar donde Alejandro dice haber pasado toda la noche.`,
+            objetos: [
+                {id:22, nombre:"Ticket de parking 01:45", desc:"Coche de alquiler a nombre de Alejandro, a solo 8 minutos del palacio.", valor:"clave"},
+                {id:23, nombre:"Llamada perdida 02:17", desc:"Alejandro llamó a su padre justo antes del crimen.", valor:"clave"},
+                {id:24, nombre:"Testimonio del prestamista", desc:"Alejandro le pidió 50.000 euros esa misma noche.", valor:"clave"},
+                {id:25, nombre:"Nota en servilleta", desc:"'Si no me das nada esta noche, te mato'. Letra de Alejandro.", valor:"clave"},
+                {id:26, nombre:"Cámara del bar", desc:"Alejandro sale corriendo del bar a las 02:05 y no regresa hasta las 03:20.", valor:"clave"},
+                {id:27, nombre:"Vaso con huella", desc:"Huella fresca de Alejandro en un vaso de whisky.", valor:"clave"}
+            ]
+        },
+        {
+            id: 5, nombre: "Orilla del Guadalquivir (Triana)", tipo: "abierta",
+            descripcion: `Orilla del río donde probablemente se deshicieron de pruebas. Muy cerca del puente de Triana.`,
+            objetos: [
+                {id:28, nombre:"Guantes de látex", desc:"Con restos de sangre y una huella parcial en el interior.", valor:"clave"},
+                {id:29, nombre:"Fragmento de bastidor", desc:"Con restos de billetes de 500 pegados.", valor:"clave"},
+                {id:30, nombre:"Chip de cámara del puente", desc:"Figura de complexión similar a la de un hombre de 65 años huyendo a las 03:05.", valor:"herramienta"},
+                {id:31, nombre:"Billete de 500 € mojado", desc:"Parte del dinero negro.", valor:"clave"},
+                {id:32, nombre:"Teléfono roto", desc:"Última llamada recibida a las 02:28 desde el número de Luis Mendoza.", valor:"clave"}
+            ]
+        }
+    ]
+};
+
+// Estado del juego
+let cluesCollected = 0;
+const maxClues = 25;
+let reputacion = 42;
+let inventario = [];
+let evidenciasAnalizadas = [];
+
+// ==================== FUNCIONES ====================
+function updateBars() {
+    document.getElementById('clues-count').textContent = `${cluesCollected}/${maxClues}`;
+    document.getElementById('clues-bar').style.width = `${(cluesCollected / maxClues) * 100}%`;
+    document.getElementById('reputacion-text').textContent = `${reputacion}%`;
+    document.getElementById('reputacion-bar').style.width = `${reputacion}%`;
+}
+
+function collectClue() {
+    if (cluesCollected < maxClues) {
+        cluesCollected++;
+        reputacion = Math.min(100, reputacion + 6);
+        updateBars();
+    }
+}
+
+function addToInventory(obj) {
+    if (inventario.length >= 12) {
+        alert("Inventario lleno. Analiza o usa objetos primero.");
+        return false;
+    }
+    inventario.push(obj);
+    collectClue();
+    return true;
+}
+
+function showSection(section) {
+    const main = document.getElementById('main-content');
+    document.querySelectorAll('.nav-button').forEach(b => b.classList.remove('active'));
+    
+    const buttons = document.querySelectorAll('.nav-button');
+    for (let btn of buttons) {
+        if (btn.textContent.includes(section.toUpperCase())) {
+            btn.classList.add('active');
+            break;
+        }
+    }
+
+    if (section === 'dashboard') {
+        main.innerHTML = `
+            <div class="text-center py-16">
+                <h1 class="text-7xl mb-6 text-yellow-300">👮‍♀️ MALENA</h1>
+                <p class="text-5xl mb-12">Caso: <span class="text-red-400">"EL ÚLTIMO CUADRO DE TRIANA"</span></p>
+                <div class="max-w-3xl mx-auto bg-[#001f3f] p-12 rounded-3xl border-4 border-yellow-400 text-2xl leading-relaxed">
+                    Este es el caso que puede redimirlas tras el fracaso en Buenos Aires. Nada es obvio. Cada coartada tiene grietas pequeñas que solo se ven si se conectan los detalles correctos. Sevilla, la Semana Santa y el Guadalquivir son testigos silenciosos.
+                    <button onclick="showSection('lugares')" class="mt-12 w-full bg-green-600 hover:bg-green-500 py-8 text-4xl rounded-3xl">EMPEZAR INVESTIGACIÓN EN SEVILLA</button>
+                </div>
+            </div>`;
+    }
+    
+    else if (section === 'expediente') {
+        main.innerHTML = `
+            <h2 class="text-6xl mb-10">EXPEDIENTE OFICIAL - CASO SN-2026-0412</h2>
+            <div class="bg-[#112233] p-12 rounded-3xl text-2xl leading-relaxed">
+                Víctima: Don Ramón Ortega y Ruiz, 68 años, marchante de arte, coleccionista y falsificador. Propietario del Palacio Ortega y de la galería Ortega Arte en Sierpes.<br><br>
+                Causa de la muerte: Estrangulamiento con cordón de seda rojo seguido de puñalada en el pecho con cuchillo de cocina.<br>
+                Hora estimada: entre las 02:30 y las 03:15 del 6 de abril de 2026.<br>
+                Elemento clave: El cuadro supuestamente perdido de Julio Romero de Torres (valorado en 1.8 millones) desapareció esa noche. Dentro del bastidor había 1.2 millones de euros en billetes de 500 (dinero negro de falsificaciones).<br><br>
+                El asesino colocó el cuerpo frente al caballete, como si quisiera que pareciera un crimen pasional o artístico. Todo parece calculado, pero las coartadas tienen pequeñas grietas que solo un buen investigador puede encontrar.
+            </div>`;
+    }
+    
+    else if (section === 'sospechosos') {
+        let html = `<h2 class="text-6xl mb-10">PERFILES DE SOSPECHOSOS - LECTURA DETALLADA RECOMENDADA</h2><div class="grid grid-cols-2 gap-8">`;
+        casoData.sospechosos.forEach(s => {
+            html += `
+                <div onclick="showSuspectDetail(${s.id})" class="evidence-card bg-[#112233] p-8 rounded-3xl cursor-pointer">
+                    <div class="text-8xl mb-6">${s.emoji}</div>
+                    <h4 class="text-4xl">${s.nombre}</h4>
+                    <p class="text-2xl text-yellow-300">${s.rol} • ${s.edad} años</p>
+                    <p class="mt-6 text-xl">${s.historia.substring(0,280)}...</p>
+                </div>`;
+        });
+        html += `</div>`;
+        main.innerHTML = html;
+    }
+    
+    else if (section === 'interrogatorios') {
+        let html = `<h2 class="text-6xl mb-10">SALA DE INTERROGATORIOS - PREGUNTAS DISPONIBLES PARA CADA SOSPECHOSO</h2><div class="grid grid-cols-3 gap-6">`;
+        casoData.sospechosos.forEach(s => {
+            html += `
+                <div onclick="startInterrogatorio(${s.id})" class="evidence-card bg-[#112233] p-8 rounded-3xl cursor-pointer text-center">
+                    <div class="text-7xl mb-6">${s.emoji}</div>
+                    <h4 class="text-4xl">${s.nombre}</h4>
+                </div>`;
+        });
+        html += `</div>`;
+        main.innerHTML = html;
+    }
+    
+    else if (section === 'lugares') {
+        let html = `<h2 class="text-6xl mb-10">LUGARES DE INVESTIGACIÓN - SELECCIONA CON CUIDADO</h2><div class="grid grid-cols-3 gap-8" id="lugares-grid"></div>`;
+        main.innerHTML = html;
+        renderLugares();
+    }
+    
+    else if (section === 'inventario') {
+        let html = `<h2 class="text-6xl mb-10">INVENTARIO (${inventario.length}/12) - Usa o envía al forense</h2>`;
+        if (inventario.length === 0) html += `<p class="text-4xl text-center py-20">Todavía no tienes objetos recolectados. Investiga lugares y selecciona con criterio.</p>`;
+        else {
+            html += `<div class="grid grid-cols-4 gap-6">`;
+            inventario.forEach((item, i) => {
+                html += `<div class="object-card bg-[#112233] p-6 rounded-3xl"><p class="text-3xl">${item.nombre}</p><p class="text-sm mt-2">${item.desc}</p><button onclick="useItem(${i});event.stopImmediatePropagation()" class="mt-6 w-full bg-yellow-400 text-black py-4 rounded-3xl">USAR / ENVIAR AL FORENSE</button></div>`;
+            });
+            html += `</div>`;
+        }
+        main.innerHTML = html;
+    }
+    
+    else if (section === 'forense') {
+        main.innerHTML = `
+            <h2 class="text-6xl mb-10">LABORATORIO FORENSE - Dr. Soto</h2>
+            <div class="bg-[#112233] p-16 rounded-3xl text-center text-3xl">
+                <p>Envía objetos del inventario. Los resultados son parciales y nunca definitivos. Debes conectar tú mismo los detalles.</p>
+                <button onclick="openForenseModal()" class="mt-12 bg-green-600 py-8 px-24 text-4xl rounded-3xl">ENVIAR EVIDENCIAS AL ANÁLISIS</button>
+            </div>`;
+    }
+    
+    else if (section === 'evidencias') {
+        main.innerHTML = `<h2 class="text-6xl mb-10">EVIDENCIAS ANALIZADAS</h2><div id="evidencias-list" class="space-y-8"></div>`;
+        renderEvidencias();
+    }
+    
+    else if (section === 'resolver') {
+        main.innerHTML = `
+            <h2 class="text-6xl mb-10">RESOLVER EL CASO - Piensa con cuidado</h2>
+            <div class="max-w-2xl mx-auto bg-[#112233] p-16 rounded-3xl">
+                <select id="culpable-select" class="w-full text-4xl p-8 bg-black text-white rounded-3xl mb-12">
+                    <option value="">Selecciona al culpable...</option>
+                    ${casoData.sospechosos.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('')}
+                </select>
+                <textarea id="explicacion" rows="8" class="w-full text-3xl p-8 bg-black text-white rounded-3xl" placeholder="Explica con detalle el móvil y cómo conectaste las pistas..."></textarea>
+                <button onclick="solveCase()" class="mt-12 w-full py-10 bg-red-700 text-5xl rounded-3xl">CERRAR CASO</button>
+            </div>`;
+    }
+}
+
+function showSuspectDetail(id) {
+    const s = casoData.sospechosos.find(x => x.id === id);
+    const html = `
+        <div class="p-12">
+            <div class="flex justify-between items-start">
+                <div class="flex gap-8">
+                    <div class="text-9xl">${s.emoji}</div>
+                    <div>
+                        <h2 class="text-6xl">${s.nombre}</h2>
+                        <p class="text-4xl text-yellow-300">${s.rol} • ${s.edad} años</p>
+                    </div>
+                </div>
+                <button onclick="hideModal()" class="text-6xl">✕</button>
+            </div>
+            <div class="mt-12 text-2xl leading-relaxed space-y-12">
+                <div><strong>HISTORIA COMPLETA:</strong><br>${s.historia}</div>
+                <div><strong>PERFIL PSICOLÓGICO:</strong><br>${s.psicologia}</div>
+                <div><strong>COARTADA DETALLADA:</strong><br>${s.coartada}</div>
+                <div><strong>MOTIVO POSIBLE:</strong><br>${s.motivo}</div>
+                <div><strong>RELACIÓN CON LA VÍCTIMA:</strong><br>${s.relacion}</div>
+            </div>
+        </div>`;
+    document.getElementById('modal-content').innerHTML = html;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function startInterrogatorio(id) {
+    const s = casoData.sospechosos.find(x => x.id === id);
+    const preguntas = [
+        {id:1, texto: `¿Dónde estabas exactamente entre las 02:30 y las 03:15? Cuéntame con detalle.`},
+        {id:2, texto: `¿Qué relación tenías con el cuadro de Julio Romero de Torres y con el dinero que supuestamente contenía?`},
+        {id:3, texto: `¿Sabías algo de las intenciones de Ramón de vender la galería o delatar a alguien?`}
+    ];
+    
+    let html = `
+        <div class="p-12">
+            <h2 class="text-6xl mb-6">Interrogando a: ${s.nombre}</h2>
+            <div class="text-4xl mb-12">${s.emoji} ${s.rol}</div>
+            <div class="space-y-6">`;
+    
+    preguntas.forEach(p => {
+        html += `<button onclick="answerInterrogatorio(${id},${p.id})" class="w-full text-left bg-[#001f3f] hover:bg-yellow-400 hover:text-black p-8 rounded-3xl text-3xl">${p.texto}</button>`;
+    });
+    
+    html += `</div><button onclick="hideModal()" class="mt-12 text-xl">Terminar interrogatorio</button></div>`;
+    document.getElementById('modal-content').innerHTML = html;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function answerInterrogatorio(suspectId, qId) {
+    hideModal();
+    const s = casoData.sospechosos.find(x => x.id === suspectId);
+    
+    let respuesta = "";
+    if (suspectId === 4 && qId === 3) {
+        respuesta = `Luis Mendoza se queda en silencio unos segundos y responde con voz baja: "Ramón me amenazó con delatarme por las falsificaciones que hicimos juntos durante treinta años. Dijo que se quedaría con todo el dinero negro del cuadro. Yo... yo solo quería proteger lo que construimos juntos. Pero no lo maté. Al menos no esa noche." Su mirada se desvía un segundo. Es la primera vez que admite algo tan grave.`;
+    } else if (suspectId === 3 && qId === 2) {
+        respuesta = `María La Gitana rompe a llorar inmediatamente: "Él me prometió el cuadro. Me dijo que sería mío y que dejaría a Elena. Hace nueve días aborté un hijo suyo en una clínica clandestina de Triana. Nadie lo sabe. Tenía miedo de que todo saliera a la luz... pero yo no lo maté. Lo juro por mis muertos. Solo quería que cumpliera su promesa." Sus lágrimas son reales. Su nerviosismo es por el aborto, no por el crimen.`;
+    } else {
+        respuesta = `${s.nombre} responde con calma y detalle durante casi dos minutos: "${s.coartada}". Todo encaja casi perfectamente, pero hay un pequeño detalle en su explicación que no termina de cuadrar si se cruza con otras pruebas...`;
+    }
+    
+    alert(`Respuesta completa y detallada de ${s.nombre}:\n\n${respuesta}`);
+    collectClue();
+}
+
+function renderLugares() {
+    const grid = document.getElementById('lugares-grid');
+    let html = "";
+    casoData.lugares.forEach(lugar => {
+        html += `
+            <div onclick="enterLugar(${lugar.id})" class="evidence-card bg-[#112233] p-8 rounded-3xl cursor-pointer">
+                <div class="text-5xl mb-4">${lugar.tipo === 'cerrada' ? '🔒' : '🔓'}</div>
+                <h4 class="text-4xl">${lugar.nombre}</h4>
+                <p class="text-xl text-yellow-400">${lugar.descripcion}</p>
+            </div>`;
+    });
+    grid.innerHTML = html;
+}
+
+let selectedTemp = [];
+
+function enterLugar(id) {
+    const lugar = casoData.lugares.find(l => l.id === id);
+    selectedTemp = [];
+    
+    let html = `
+        <div class="p-12">
+            <h3 class="text-5xl">${lugar.nombre}</h3>
+            <p class="text-2xl text-yellow-400">${lugar.descripcion}</p>
+            <p class="text-sm mt-4 text-yellow-400">Selecciona hasta 3 objetos. Piensa bien qué puede ser relevante.</p>
+            <div class="grid grid-cols-2 gap-6 mt-12" id="objetos-grid">`;
+    
+    lugar.objetos.forEach(obj => {
+        html += `
+            <div onclick="toggleSelect(this, ${obj.id})" class="object-card border-2 border-transparent bg-[#001f3f] p-6 rounded-3xl cursor-pointer">
+                <p class="text-3xl">${obj.nombre}</p>
+                <p class="text-lg">${obj.desc}</p>
+            </div>`;
+    });
+    
+    html += `</div>
+        <div class="mt-12 flex gap-6">
+            <button onclick="confirmSelection(${id});" class="flex-1 bg-green-600 py-8 text-4xl rounded-3xl">CONFIRMAR SELECCIÓN (máx 3)</button>
+            <button onclick="hideModal()" class="flex-1 bg-red-700 py-8 text-4xl rounded-3xl">CANCELAR</button>
+        </div>
+    </div>`;
+    
+    document.getElementById('modal-content').innerHTML = html;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function toggleSelect(el, objId) {
+    if (el.classList.contains('selected')) {
+        el.classList.remove('selected');
+        selectedTemp = selectedTemp.filter(o => o.id !== objId);
+    } else if (selectedTemp.length < 3) {
+        el.classList.add('selected');
+        const lugar = casoData.lugares.find(l => l.objetos.some(o => o.id === objId));
+        const obj = lugar.objetos.find(o => o.id === objId);
+        selectedTemp.push(obj);
+    }
+}
+
+function confirmSelection(lugarId) {
+    if (selectedTemp.length === 0) return alert("No seleccionaste nada.");
+    selectedTemp.forEach(obj => addToInventory(obj));
+    alert(`✅ ${selectedTemp.length} objeto(s) añadido(s) al inventario.`);
+    hideModal();
+    selectedTemp = [];
+    showSection('inventario');
+}
+
+function useItem(index) {
+    const item = inventario[index];
+    inventario.splice(index, 1);
+    showSection('inventario');
+    
+    if (item.valor === "herramienta") {
+        alert(`✅ Usaste ${item.nombre}. Información adicional desbloqueada.`);
+        reputacion += 12;
+    } else {
+        evidenciasAnalizadas.push(item);
+        alert(`📤 ${item.nombre} enviado al Laboratorio Forense.`);
+    }
+    updateBars();
+}
+
+function openForenseModal() {
+    hideModal();
+    let html = `<div class="p-12"><h3 class="text-5xl mb-8">Dr. Soto - Laboratorio Forense</h3>`;
+    if (inventario.length === 0) {
+        html += `<p class="text-4xl">No tienes objetos en el inventario.</p>`;
+    } else {
+        html += `<p class="text-3xl mb-8">Selecciona objetos para análisis. Los resultados serán parciales y nunca te dirán directamente el nombre del culpable.</p><div class="grid grid-cols-3 gap-6">`;
+        inventario.forEach((item,i) => {
+            html += `<div onclick="analyzeCombined(${i})" class="object-card bg-[#001f3f] p-6 rounded-3xl cursor-pointer">${item.nombre}</div>`;
+        });
+        html += `</div>`;
+    }
+    html += `</div>`;
+    document.getElementById('modal-content').innerHTML = html;
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function analyzeCombined(i) {
+    hideModal();
+    const item = inventario[i];
+    inventario.splice(i,1);
+    
+    let resultado = "ANÁLISIS FORENSE PARCIAL:\n\n";
+    if (item.nombre.includes("Cordón") || item.nombre.includes("huella")) {
+        resultado += "La huella parcial en el cordón pertenece a una persona de entre 60 y 70 años con acceso habitual a la galería de arte.";
+    } else if (item.nombre.includes("colilla") || item.nombre.includes("puro")) {
+        resultado += "La colilla corresponde a una marca de puro muy exclusiva. Solo dos personas del entorno cercano de la víctima la fuman habitualmente.";
+    } else if (item.nombre.includes("María") || item.nombre.includes("bebé")) {
+        resultado += "El mensaje en el espejo indica un fuerte estrés emocional por un hecho personal reciente. No necesariamente relacionado con el asesinato.";
+    } else if (item.nombre.includes("ticket") && item.nombre.includes("Alejandro")) {
+        resultado += "El ticket de parking sitúa a una persona cerca del palacio a la hora crítica, pero no es prueba concluyente por sí sola.";
+    } else {
+        resultado += "Las pruebas sugieren un móvil económico fuerte y conocimiento previo del contenido del cuadro. Nada es definitivo todavía.";
+    }
+    
+    alert(resultado);
+    evidenciasAnalizadas.push(item);
+    reputacion += 15;
+    updateBars();
+    showSection('evidencias');
+}
+
+function renderEvidencias() {
+    const container = document.getElementById('evidencias-list');
+    let html = "";
+    evidenciasAnalizadas.forEach(ev => {
+        html += `<div class="bg-[#112233] p-8 rounded-3xl text-3xl">${ev.nombre}<br><span class="text-xl">${ev.desc}</span></div>`;
+    });
+    container.innerHTML = html || `<p class="text-4xl text-center py-12">Aún no hay evidencias analizadas.</p>`;
+}
+
+function solveCase() {
+    const select = parseInt(document.getElementById('culpable-select').value);
+    if (!select) return alert("Elige un culpable");
+    
+    const culpable = casoData.sospechosos.find(s => s.id === select);
+    
+    if (culpable.nombre === "Luis Mendoza") {
+        document.getElementById('modal-content').innerHTML = `
+            <div class="p-20 text-center">
+                <h1 class="text-8xl text-green-400 mb-10">¡CASO RESUELTO!</h1>
+                <p class="text-6xl">El culpable es Luis Mendoza</p>
+                <p class="mt-12 text-4xl">Conectaste las pistas: la huella, la colilla, el móvil financiero y la traición de décadas. Nada era obvio, pero todo encajaba.</p>
+                <p class="mt-16 text-5xl">¡Enhorabuena, Malena y Victoria! Vuestra redención está completa.</p>
+                <button onclick="window.location.reload()" class="mt-20 px-16 py-8 bg-yellow-400 text-black text-4xl rounded-3xl">JUGAR DE NUEVO</button>
+            </div>`;
+    } else {
+        document.getElementById('modal-content').innerHTML = `
+            <div class="p-20 text-center">
+                <h1 class="text-8xl text-red-400 mb-10">CASO INCORRECTO</h1>
+                <p class="text-5xl">No es ${culpable.nombre}. Las pruebas, cuando se conectan correctamente, señalan en otra dirección.</p>
+                <button onclick="hideModal(); showSection('resolver')" class="mt-16 px-16 py-8 bg-yellow-400 text-black text-4xl rounded-3xl">VOLVER A INTENTAR</button>
+            </div>`;
+    }
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function hideModal() {
+    document.getElementById('modal').classList.add('hidden');
+    selectedTemp = [];
+}
+
+function logout() {
+    if (confirm("¿Cerrar sesión en SIRENE?")) window.location.reload();
+}
+
+// ==================== INICIO ====================
+window.onload = function() {
+    showSection('dashboard');
+    
+    setTimeout(() => {
+        const modalContent = document.getElementById('modal-content');
+        modalContent.innerHTML = `
+            <div class="p-16 text-center">
+                <h2 class="text-6xl mb-8">📨 MENSAJE DEL COMISARIO TORRES</h2>
+                <p class="text-4xl leading-relaxed">Malena.<br><br>Han pasado ya varios meses desde el desastre de Buenos Aires. El caso Lucía Herrera nos marcó a todos, pero a Victoria la destruyó. La culpa la fue consumiendo día tras día hasta que tomó la decisión definitiva: se retiró del cuerpo hace tres semanas. No soportaba seguir mirando a las familias de las víctimas sabiendo que fallamos. Me pidió que no intentara convencerla. Dijo que ya no tenía fuerzas para seguir.
+Tú, sin embargo, elegiste un camino diferente. A pesar del fracaso, a pesar de las críticas internas y de las miradas de lástima en los pasillos, decidiste quedarte. Pediste una última oportunidad, una última misión para demostrarte a ti misma —y al cuerpo— que todavía puedes ser la detective que fuiste.
+Por eso estás aquí.
+Este caso en Sevilla no es uno más. Es tu prueba de fuego. Estás sola ahora. Sin Victoria. Sin red. Sin margen para cometer errores. El Palacio Ortega, el cuadro desaparecido, el dinero negro y los secretos de la Semana Santa te esperan.
+Sé que la presión es enorme. Pero también sé que eres la única que pidió quedarse cuando todos esperaban que te fueras.
+No me falles, Malena.
+Y sobre todo… no te falles a ti misma.
+Comisario Emilio Torres</p>
+                <button onclick="hideModal()" class="mt-16 px-20 py-8 bg-green-600 text-4xl rounded-3xl">ACEPTAR EL CASO</button>
+            </div>`;
+        document.getElementById('modal').classList.remove('hidden');
+        updateBars();
+    }, 800);
+    
+    console.log('%cJuego mejorado con expedientes y contexto EXTREMADAMENTE detallados. Nada es obvio. Piensa.', 'color:#ffd700;font-size:18px');
+};
+</script>
+</body>
+</html>
